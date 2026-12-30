@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only progress goes to a new phone, never a downloaded game. -->
+<full-backup-content><include domain="sharedpref" path="save.xml"/></full-backup-content>
