@@ -208,7 +208,7 @@ const E = (() => {
   function army(n, ease) {
     const rnd = rngOf(Math.imul(n, 2654435761) ^ 0x51ED), ri = k => Math.floor(rnd() * k);
     const balls = startBalls(n), phase = (n % 10) / 10;
-    let total = Math.min(14, 8 + Math.floor(n / 9) + ri(3) - (n % 10 == 1 ? 1 : 0));
+    let total = Math.round(1.35 * Math.min(14, 8 + Math.floor(n / 9) + ri(3) - (n % 10 == 1 ? 1 : 0)));
     const T = [], rows = [];
     let a = ri(STYLES.length), b = ri(STYLES.length), cut = 5 + ri(3), off = ri(6), thin = 0.04 + rnd() * 0.16;
     if (n == 1) { a = 0; b = 0; thin = 0; }
@@ -225,18 +225,7 @@ const E = (() => {
       for (let r = 0; r < total; r++) for (let c = 0; c < 6; c++) if (q() > keep && T[r][c] && T[r].filter(x => x).length > 3) T[r][c] = T[r][W - 1 - c] = 0; }
     fillGaps(T, total);
     wayUp(T, total, rngOf(Math.imul(n, 6007) ^ 0x3A7));
-    // round off outside corners with beasts (triangles)
-    if (n >= 2) {
-      const p = Math.min(0.55, 0.25 + n / 100), at = (r, c) => r < 0 || r >= total || c < 0 || c >= W ? 0 : (T[r][c] ? 1 : 0), ch = [];
-      for (let r = 0; r < total; r++) for (let c = 0; c < 5; c++) {
-        const roll = rnd(), pick = rnd(); if (!T[r][c] || roll > p) continue;
-        const u = at(r - 1, c), d = at(r + 1, c), l = c == 0 ? 1 : at(r, c - 1), q = at(r, c + 1), o = [];
-        if (!d && !l) o.push(TR); if (!d && !q) o.push(TL); if (!u && !l) o.push(BR); if (!u && !q) o.push(BL);
-        if (o.length) ch.push([r, c, o[Math.floor(pick * o.length)]]);
-      }
-      const M = { [TL]: TR, [TR]: TL, [BL]: BR, [BR]: BL };
-      ch.forEach(([r, c, t]) => { T[r][c] = t; if (T[r][W - 1 - c]) T[r][W - 1 - c] = M[t]; });
-    }
+    if (n >= 2) slopes(T, total, 0.08 + 0.07 * rnd(), rnd);
     if (n >= 6) for (let k = 0, m = 1 + ri(2 + Math.min(2, n / 60 | 0)); k < m; k++) { const r = ri(total), c = ri(W); if (T[r][c] == SQ) T[r][c] = KEG; }
     // pickups and lasers in the gaps
     const put = (r, t) => { const f = []; for (let c = 0; c < W; c++) if (!T[r][c]) f.push(c); if (f.length > 1) { T[r][f[ri(f.length)]] = t; return 1; } return 0; };
@@ -260,6 +249,26 @@ const E = (() => {
       rows.push({ t: T[r], h });
     }
     return { n, balls, rows, boss: false, corridor: false, W, ROWS, TOP, FLOOR, k: 1 };
+  }
+  // Triangles: a few, up to the given share of the bricks, only on outside corners of groups, the biggest groups first.
+  const LEAST = 4; // bricks in a group before it gets any
+  function slopes(T, total, share, rnd) {
+    const at = (r, c) => r < 0 || r >= total || c < 0 || c >= W ? 0 : T[r][c] ? 1 : 0, id = T.map(() => new Array(W).fill(0)), size = [0]; let all = 0;
+    for (let r = 0; r < total; r++) for (let c = 0; c < W; c++) if (T[r][c]) {
+      all++; if (id[r][c]) continue;
+      const st = [[r, c]], k = size.length; size.push(0); id[r][c] = k;
+      while (st.length) { const [y, x] = st.pop(); size[k]++; for (const [a, b] of [[y - 1, x], [y + 1, x], [y, x - 1], [y, x + 1]]) if (at(a, b) && !id[a][b]) { id[a][b] = k; st.push([a, b]); } }
+    }
+    const ch = [];
+    for (let r = 0; r < total; r++) for (let c = 0; c < 5; c++) {
+      const roll = rnd(), pick = rnd(); if (!T[r][c] || size[id[r][c]] < LEAST) continue;
+      const u = at(r - 1, c), d = at(r + 1, c), l = c == 0 ? 1 : at(r, c - 1), q = at(r, c + 1), o = [];
+      if (!d && !l) o.push(TR); if (!d && !q) o.push(TL); if (!u && !l) o.push(BR); if (!u && !q) o.push(BL);
+      if (o.length) ch.push([roll * (1 + 6 / size[id[r][c]]), r, c, o[Math.floor(pick * o.length)]]);
+    }
+    ch.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+    const M = { [TL]: TR, [TR]: TL, [BL]: BR, [BR]: BL }; let left = Math.floor(all * share);
+    for (const [, r, c, t] of ch) { const o = W - 1 - c, k = T[r][o] ? 2 : 1; if (k > left) continue; T[r][c] = t; if (T[r][o]) T[r][o] = M[t]; left -= k; }
   }
   // No column may stay open for long: the first and last hold bricks in at least 40% of the rows and are never open for
   // more than SIDE rows running, the others never for more than MID. Fills the middle of the longest gap until that holds.
@@ -435,8 +444,8 @@ const E = (() => {
   function damage(s, i, d, ev) {
     const t = s.T[i]; if (!isBrick(t)) return;
     s.H[i] -= d; if (s.H[i] > 0) { if (ev) ev.hit(i); return; }
-    const m = s.M[i]; s.H[i] = 0; s.T[i] = 0; s.left--; if (ev) ev.die(i, t);
-    if (t == KEG) { const { W, ROWS } = s, r = (i / W) | 0, c = i % W; for (let y = Math.max(0, r - 1); y <= Math.min(ROWS - 1, r + 1); y++) for (let x = Math.max(0, c - 1); x <= Math.min(W - 1, c + 1); x++) damage(s, y * W + x, m, ev); }
+    s.H[i] = 0; s.T[i] = 0; s.left--; if (ev) ev.die(i, t);
+    if (t == KEG) { const { W, ROWS } = s, r = (i / W) | 0, c = i % W; for (let y = Math.max(0, r - 1); y <= Math.min(ROWS - 1, r + 1); y++) for (let x = Math.max(0, c - 1); x <= Math.min(W - 1, c + 1); x++) damage(s, y * W + x, s.H[y * W + x], ev); } // a keg takes all eight neighbours with it, whatever their numbers
   }
   function fire(s, i, ev) {
     const { W, ROWS } = s, t = s.T[i], r = (i / W) | 0, c = i % W;
@@ -566,7 +575,7 @@ if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prot
 let W = E.W, ROWS = E.ROWS, N = E.N, FLOOR = E.FLOOR, TOP = 2, SC = 1;
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 // proven settings for the first levels: two base-36 digits each (easing, robot's throws)
-const TABLE = '77583e4d973c6d6b3a5f7d667b48785a5c6f7d8c8a3e1c5e668d8fdbbc69adbe98b91e8cef9h9g6a8iacaf8g1f3ibfbibhae6g8dabah4caecibeec2f9g6g9g6d776hcg8edf6a9e9h8f7f3dci8cbjah5bbgeg7hbe1mcbafchbdac9b8gbd6e4bbgdc8iag6cce9ibf4h6fagadehic7d8iaffhch3dbcagci7i4d7h5fdjaf4cefcjaech1ldfccecch7fdg8d9c9f8ecadgadh9879hah8d7i6a6e5hai8ha98bdc9eee5bacag9gccac7jcf9e9g4b8h8h8jai3g8ibkbk7g1n9e9f8b8e88bb7hhccgb99ecg4geh9bcgdfdeaia96eaaaead869gefbhci6d6c7f8g9c5h7eahdg9ib94i6ebj7dbf8cdg9hae796fbd9e9e6b9e8jbhad6a8edd7dbe49af6i9fee8a9g9i6hagdb3gdgehde9ccj8fcc6g49bgcg8d8j9e6g9cchbg97dbchcddfb89iad9h8i5gffdgfc8g6bbe9b5ecb1g8fbi8g8g2e', KNOWN = TABLE.length / 2;
+const TABLE = '864f3i7c97a93d5e6f5f7d6a4j5a78ae7cbg9b8c5g7a3j4i669h9j7h6l69cefh7icd1eaidlafbf6a7h6hajbe1f7hchbk8mae7l7k6ldn4cahbhaofo2f9gclbo7k778lfmclen6a9icncl7j3dbkamelci5b8jclbi8h1mdmaj8ncmac9nbj9n6m4bblcjbjdk6c6mbkek2k6fdjanejck7ddk9lelak3ddmbjcl9m4d9janbjcl4cbldmcebm1lbhckbm9o7fcgclbn8l8e9jbndkch87blfk7odh6a8n9malbka9akcmamei5b8k8h6hbkac9nciamck4b6n9g9jak3g9nejjj9i1n9map9k8k88ci4idpdmb9aidpan9k9b9lbkdn8ja95m8jckbk869nfgdk9n6d7l8i7l8k5halffameib97pbnff8nbfblbm9kaj79angl9mbm6bghaidk4k6aahakbicl49aj8kakgh8a4hak8kaidb6ldhbnam9cdialbjbn498lbjhlal9e9kdnck9l97amdl9j8ib8ak9ibhfj5g8ibngn8l6b9k7j7oah1g8k8k7kck2e', KNOWN = TABLE.length / 2;
 
 // ================= drawing kit =================
 let g, K = 1; // current context, and pixels per art unit (for glows)
@@ -663,9 +672,9 @@ const TOOLS = [
   { id: 'guide', name: 'Guide', full: 'Long guide', text: 'Shows several bounces for one throw. A quarter of your balls sit out. Use it as often as you like.' }];
 
 // ================= saved progress =================
-const VERSION = 2, NOTES = "Corridor levels, new crystal-spirit balls, a way in behind the army, and a fresh look.";
+const VERSION = 3, NOTES = "Longer normal levels, far fewer triangles, and powder kegs now destroy everything around them.";
 const host = window.LRHost || null; // present only inside the Android app
-const RULES = 5; // raise when levels change: a half-played level then restarts with the new army
+const RULES = 7; // raise when levels change: a half-played level then restarts with the new army
 const KEY = 'lastRampart.v1', fresh = () => ({ v: 1, lv: 1, stars: {}, pu: [3, 3, 3, 3], size: 1, log: true, seen: {}, proved: {}, run: null });
 let S = fresh();
 // Progress is kept twice: by the browser, and by the app when there is one. A copy that can't be read is put aside
@@ -1014,7 +1023,7 @@ let notice = [0, 60]; function place() { const t = $('toast'), [a, b] = notice; 
 let toastT; const toast = (m, ms = 3200) => { $('toast').textContent = m; place(); $('toast').classList.remove('off'); clearTimeout(toastT); if (ms) toastT = setTimeout(() => $('toast').classList.add('off'), ms); }, hush = () => $('toast').classList.add('off');
 const pack = () => { S.run = { log: LG, n: L.n, ease: L.ease, par, s: { ...s,  T: Array.from(s.T), H: Array.from(s.H), M: Array.from(s.M) } }; store(); };
 const LANES = 'New: corridor level. Aim down the lanes.';
-const NEWS = { 2: 'New: beasts fill half a square. Balls glance off.', 3: 'New: row laser. Each ball takes 1 off the whole row.', 4: 'Tip: aim at the join of two creatures to strike both.', 5: LANES, 6: 'New: powder keg. Break it to blast its neighbours.', 7: 'New: column laser. It fires up and down.', 9: 'New: cross laser. It fires both ways at once.', 14: 'New: diagonal laser. Its beams bounce off the walls.' };
+const NEWS = { 2: 'New: beasts fill half a square. Balls glance off.', 3: 'New: row laser. Each ball takes 1 off the whole row.', 4: 'Tip: aim at the join of two creatures to strike both.', 5: LANES, 6: 'New: powder keg. Break it to destroy everything around it.', 7: 'New: column laser. It fires up and down.', 9: 'New: cross laser. It fires both ways at once.', 14: 'New: diagonal laser. Its beams bounce off the walls.' };
 let trip = 0; // a level that is still being scouted when the player goes back must not start later
 async function start(n, resume) {
   const mine = ++trip; hush(); shut(); mode = 'idle'; let k = known(n); if (!k) { s = null; card(`<h2 class="h">Scouting level ${big(n)}</h2><p>The robot is making sure this level can be beaten. It can take a few seconds.</p><div class="wait" aria-hidden="true"><i></i><i></i><i></i></div>`); k = await ensure(n); if (mine != trip) return; shut(); }
@@ -1165,7 +1174,7 @@ function rules() {
   p('To strike two neighbours with every ball, aim at the join between them. Both light up gold when you have it.'); p('Choose the ball size with Small, Medium and Large. In a small window, tap the ball button instead. Small balls slip through tight gaps. Large balls strike two at once more easily, but need wider gaps. You can switch before any throw.'); p('Balls fly at one steady speed for the first ten seconds. After that they slowly get faster, so a long throw doesn’t keep you waiting.');
   h('Corridor levels'); p('Every fifth level is a corridor level: long walls of small creatures with narrow lanes between them. The whole army is there from the start and no new ranks arrive, but it still marches one row closer after each throw. Send your balls down a lane, so that they bounce from wall to wall many times.'); p('Here the colours go by share: the creatures that start strongest in the level are dragons. Every tenth level is a hard corridor with bigger numbers.');
   h('The army, weakest to strongest in each level'); list(U.map((u, i) => [() => drawUnit(i), u.name])); p(''); p('The numbers a level starts with decide which creature is which. Each one keeps its look until it falls.');
-  list([[() => drawBeast(2, E.BR), 'Beast: fills half a square, so balls glance off its slope.'], [drawKeg, 'Powder keg: blasts all its neighbours when it breaks.']]);
+  list([[() => drawBeast(2, E.BR), 'Beast: fills half a square, so balls glance off its slope.'], [drawKeg, 'Powder keg: when it breaks, every creature around it is destroyed too.']]);
   h('On the field'); list([[() => drawOrb(E.PLUS), '+1 ball for the rest of the level. If it reaches the red line, you get it anyway.'], [() => drawOrb(E.PLUS2), '+2 balls, in corridor levels.'], [() => drawOrb(E.LROW), 'Lasers: each ball that passes takes 1 off every creature in the line of fire. Once hit, a laser is gone after that throw.'], [() => drawOrb(E.LDIAG), 'Diagonal laser. Fires in an X. The beams bounce off the side walls.']]);
   h('Your power-ups'); p('You start with three of each. The first time you win three stars on a level, you earn one more at random. The long guide never runs out.'); list(TOOLS.map(t => [t.id, `${t.full}: ${t.text}`]));
   h('Can every level be beaten?'); p('Yes. A robot player beats every level before you see it, using the same balls and no power-ups.');

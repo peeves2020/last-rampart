@@ -26,12 +26,14 @@ Don't change these unless the owner asks.
 - Every 5th level is a corridor: 19, 21 or 23 columns of long walls and narrow lanes, all there from the start, no new ranks, no kegs. Every 10th is a harder one.
 - Two open rows under the ceiling on every level, and always a way up to them. In normal levels the first and last columns never stay open for long. In corridors the sides are used but not filled: open side lanes are welcome, a solid side is rare.
 - A brick keeps the creature and colour it started with until it breaks. In normal levels creatures go by rank within the level, in corridors by share of the strongest number.
+- Triangles are an accent, only in normal levels: about 10% of the bricks, never more than 15%, on the corners of larger groups.
 - Diagonal laser beams bounce off the side walls. Lasers stand only where their lines hold enough bricks.
 - The army drops one row per throw. (In normal levels, when the board is empty, the next ranks come up at once, up to 4 rows.)
 - A +1 or +2 that crosses the line is collected automatically.
 - Balls fly at 25 squares a second, about 1.6 squares apart. After 10 seconds of a throw they speed up gently, and after 25 seconds faster, so nobody waits for the last few.
 - Balls fly straight, with no time limit; only walls and bricks turn them, and they always come home.
 - The lowest shot must reach every spot in the bottom row from any launcher position.
+- A powder keg destroys all its neighbours when it breaks, whatever their numbers.
 - Earthquake does not set off lasers. Extra balls and the long guide last one throw. The long guide costs 25% of that throw's balls.
 - Levels are endless, and the robot must have beaten each one without the tray.
 - No ads, no purchases.

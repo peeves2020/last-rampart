@@ -38,7 +38,7 @@ const E = (() => {
   function army(n, ease) {
     const rnd = rngOf(Math.imul(n, 2654435761) ^ 0x51ED), ri = k => Math.floor(rnd() * k);
     const balls = startBalls(n), phase = (n % 10) / 10;
-    let total = Math.min(14, 8 + Math.floor(n / 9) + ri(3) - (n % 10 == 1 ? 1 : 0));
+    let total = Math.round(1.35 * Math.min(14, 8 + Math.floor(n / 9) + ri(3) - (n % 10 == 1 ? 1 : 0)));
     const T = [], rows = [];
     let a = ri(STYLES.length), b = ri(STYLES.length), cut = 5 + ri(3), off = ri(6), thin = 0.04 + rnd() * 0.16;
     if (n == 1) { a = 0; b = 0; thin = 0; }
@@ -55,18 +55,7 @@ const E = (() => {
       for (let r = 0; r < total; r++) for (let c = 0; c < 6; c++) if (q() > keep && T[r][c] && T[r].filter(x => x).length > 3) T[r][c] = T[r][W - 1 - c] = 0; }
     fillGaps(T, total);
     wayUp(T, total, rngOf(Math.imul(n, 6007) ^ 0x3A7));
-    // round off outside corners with beasts (triangles)
-    if (n >= 2) {
-      const p = Math.min(0.55, 0.25 + n / 100), at = (r, c) => r < 0 || r >= total || c < 0 || c >= W ? 0 : (T[r][c] ? 1 : 0), ch = [];
-      for (let r = 0; r < total; r++) for (let c = 0; c < 5; c++) {
-        const roll = rnd(), pick = rnd(); if (!T[r][c] || roll > p) continue;
-        const u = at(r - 1, c), d = at(r + 1, c), l = c == 0 ? 1 : at(r, c - 1), q = at(r, c + 1), o = [];
-        if (!d && !l) o.push(TR); if (!d && !q) o.push(TL); if (!u && !l) o.push(BR); if (!u && !q) o.push(BL);
-        if (o.length) ch.push([r, c, o[Math.floor(pick * o.length)]]);
-      }
-      const M = { [TL]: TR, [TR]: TL, [BL]: BR, [BR]: BL };
-      ch.forEach(([r, c, t]) => { T[r][c] = t; if (T[r][W - 1 - c]) T[r][W - 1 - c] = M[t]; });
-    }
+    if (n >= 2) slopes(T, total, 0.08 + 0.07 * rnd(), rnd);
     if (n >= 6) for (let k = 0, m = 1 + ri(2 + Math.min(2, n / 60 | 0)); k < m; k++) { const r = ri(total), c = ri(W); if (T[r][c] == SQ) T[r][c] = KEG; }
     // pickups and lasers in the gaps
     const put = (r, t) => { const f = []; for (let c = 0; c < W; c++) if (!T[r][c]) f.push(c); if (f.length > 1) { T[r][f[ri(f.length)]] = t; return 1; } return 0; };
@@ -90,6 +79,26 @@ const E = (() => {
       rows.push({ t: T[r], h });
     }
     return { n, balls, rows, boss: false, corridor: false, W, ROWS, TOP, FLOOR, k: 1 };
+  }
+  // Triangles: a few, up to the given share of the bricks, only on outside corners of groups, the biggest groups first.
+  const LEAST = 4; // bricks in a group before it gets any
+  function slopes(T, total, share, rnd) {
+    const at = (r, c) => r < 0 || r >= total || c < 0 || c >= W ? 0 : T[r][c] ? 1 : 0, id = T.map(() => new Array(W).fill(0)), size = [0]; let all = 0;
+    for (let r = 0; r < total; r++) for (let c = 0; c < W; c++) if (T[r][c]) {
+      all++; if (id[r][c]) continue;
+      const st = [[r, c]], k = size.length; size.push(0); id[r][c] = k;
+      while (st.length) { const [y, x] = st.pop(); size[k]++; for (const [a, b] of [[y - 1, x], [y + 1, x], [y, x - 1], [y, x + 1]]) if (at(a, b) && !id[a][b]) { id[a][b] = k; st.push([a, b]); } }
+    }
+    const ch = [];
+    for (let r = 0; r < total; r++) for (let c = 0; c < 5; c++) {
+      const roll = rnd(), pick = rnd(); if (!T[r][c] || size[id[r][c]] < LEAST) continue;
+      const u = at(r - 1, c), d = at(r + 1, c), l = c == 0 ? 1 : at(r, c - 1), q = at(r, c + 1), o = [];
+      if (!d && !l) o.push(TR); if (!d && !q) o.push(TL); if (!u && !l) o.push(BR); if (!u && !q) o.push(BL);
+      if (o.length) ch.push([roll * (1 + 6 / size[id[r][c]]), r, c, o[Math.floor(pick * o.length)]]);
+    }
+    ch.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]);
+    const M = { [TL]: TR, [TR]: TL, [BL]: BR, [BR]: BL }; let left = Math.floor(all * share);
+    for (const [, r, c, t] of ch) { const o = W - 1 - c, k = T[r][o] ? 2 : 1; if (k > left) continue; T[r][c] = t; if (T[r][o]) T[r][o] = M[t]; left -= k; }
   }
   // No column may stay open for long: the first and last hold bricks in at least 40% of the rows and are never open for
   // more than SIDE rows running, the others never for more than MID. Fills the middle of the longest gap until that holds.
@@ -265,8 +274,8 @@ const E = (() => {
   function damage(s, i, d, ev) {
     const t = s.T[i]; if (!isBrick(t)) return;
     s.H[i] -= d; if (s.H[i] > 0) { if (ev) ev.hit(i); return; }
-    const m = s.M[i]; s.H[i] = 0; s.T[i] = 0; s.left--; if (ev) ev.die(i, t);
-    if (t == KEG) { const { W, ROWS } = s, r = (i / W) | 0, c = i % W; for (let y = Math.max(0, r - 1); y <= Math.min(ROWS - 1, r + 1); y++) for (let x = Math.max(0, c - 1); x <= Math.min(W - 1, c + 1); x++) damage(s, y * W + x, m, ev); }
+    s.H[i] = 0; s.T[i] = 0; s.left--; if (ev) ev.die(i, t);
+    if (t == KEG) { const { W, ROWS } = s, r = (i / W) | 0, c = i % W; for (let y = Math.max(0, r - 1); y <= Math.min(ROWS - 1, r + 1); y++) for (let x = Math.max(0, c - 1); x <= Math.min(W - 1, c + 1); x++) damage(s, y * W + x, s.H[y * W + x], ev); } // a keg takes all eight neighbours with it, whatever their numbers
   }
   function fire(s, i, ev) {
     const { W, ROWS } = s, t = s.T[i], r = (i / W) | 0, c = i % W;

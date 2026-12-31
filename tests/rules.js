@@ -21,6 +21,11 @@ for (const [t, more] of [[E.PLUS, 1], [E.PLUS2, 2]]) {
 { let s = mk([row({ 0: [1, 50], 5: [E.LROW], 10: [1, 50] })]), v = E.volley(s, Math.PI / 2, 10); while (E.tick(s, v)); A.ok(s.H[s.W * 2] < 50 && s.H[s.W * 2] == s.H[s.W * 2 + 10]); E.endTurn(s, v); A.ok(!s.T.includes(E.LROW));
   s = mk([row({ 0: [1, 50], 5: [E.LROW] })]); E.endTurn(s, null); A.ok(s.T.includes(E.LROW), 'an unused laser stays'); }
 
+// a powder keg destroys all eight neighbours, whatever their numbers, and nothing further away; a second keg next to it goes off too
+{ const f = () => row(Object.fromEntries([...Array(11).keys()].map(c => [c, [1, 900]]))), a = f(), b = f(); b.t[3] = E.KEG; b.h[3] = 5; b.t[4] = E.KEG; b.h[4] = 700;
+  const s = mk([f(), a, b, f(), f()]), at = s.T.indexOf(E.KEG), r = (at / 11) | 0, left = s.left, died = []; E.damage(s, at, 5, { hit() {}, die: i => died.push(i) });
+  for (let i = 0; i < s.N; i++) { const y = (i / 11) | 0, c = i % 11, inside = Math.abs(y - r) <= 1 && c >= 2 && c <= 5; if (inside) A.equal(s.T[i], 0, 'a keg must destroy everything around it'); else if (y >= 2 && y < 7) A.equal(s.H[i], 900, 'a keg must not reach further than its neighbours'); }
+  A.equal(s.left, left - 12); A.equal(died.length, 12); }
 // diagonal beams bounce off the side walls: squares worked out by hand, for a laser in the middle, near and at the edge
 const beam = (s, r, c) => { // one ball straight up through the laser on a board full of bricks
   for (let i = 0; i < s.N; i++) if (i % s.W != c) { s.T[i] = 1; s.H[i] = s.M[i] = 50; } s.left = 999; const i = r * s.W + c; s.T[i] = E.LDIAG; s.x = c + 0.5;
@@ -60,6 +65,8 @@ for (let n = 1; n <= 300; n++) for (const ease of [0, 4, 9, 17]) {
     for (let i = s.TOP * s.W; i < s.N - s.W; i++) if (s.T[i + s.W] != T[i] || s.H[i + s.W] != H[i]) A.fail(what + 'the board must drop exactly one row'); if (L.corridor) for (let i = 0; i < (s.TOP + 1) * s.W; i++) A.equal(s.T[i], 0, what + 'something new arrived in a corridor level');
   }
 }
+// triangles are an accent: never more than 15% of a level's bricks, about 10% on average
+{ let all = 0, tri = 0; for (let n = 1; n <= 300; n++) for (const e of [0, 6, 12]) { let b = 0, t = 0; for (const r of E.gen(n, e).rows) for (const x of r.t) if (E.isBrick(x)) { b++; if (x >= E.TL && x <= E.BR) t++; } A.ok(t <= 0.15 * b, 'level ' + n + ' has too many triangles: ' + t + ' of ' + b); if (n % 5) { all += b; tri += t; } } A.ok(tri >= 0.08 * all && tri <= 0.12 * all, 'triangles should be about 10% of the bricks, not ' + tri / all); }
 A.deepEqual(Object.keys(widths), ['19', '21', '23']); A.equal(layouts.size, 60, 'two corridor levels look the same');
 const side = sides.reduce((a, b) => a + b) / sides.length, solid = sides.filter(x => x == 1).length; A.ok(side >= 0.3 && side <= 0.5, 'corridor sides should be 30-50% filled on average, not ' + side); A.ok(solid * 6 <= sides.length, 'too many solid sides: ' + solid);
 for (let n = 301; n < 9000; n += 7) for (const e of [0, 12, 35]) E.gen(n, e); // later levels can always be made

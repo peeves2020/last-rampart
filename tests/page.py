@@ -98,7 +98,8 @@ def boards(page):
             ok(max(abs(a - b) for a, b in zip(first, now)) < 12 and page.evaluate(f'LR.kind({i})') == kind, f'a block keeps its colour and creature {what} (level {n})')
         page.wait_for_timeout(400)
         first, kind = page.evaluate(look, i), page.evaluate(f'LR.kind({i})')
-        ok(kind == 4, f'the strongest block of level {n} is a dragon')
+        # the strongest on the board now; in a normal level the dragons may still be on their way
+        ok(kind == page.evaluate("Math.max(...[...LR.s.T].map((t, i) => t >= 1 && t <= 5 ? LR.kind(i) : 0))") and kind >= (4 if n % 5 == 0 else 2), f'the strongest block of level {n} is its strongest creature')
         page.click('#t-quake')
         page.wait_for_timeout(1500)
         same('after Earthquake')

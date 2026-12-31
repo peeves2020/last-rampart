@@ -278,7 +278,7 @@ const TOOLS = [
 // ================= saved progress =================
 const VERSION = /*VERSION*/0, NOTES = /*NOTES*/'';
 const host = window.LRHost || null; // present only inside the Android app
-const RULES = 5; // raise when levels change: a half-played level then restarts with the new army
+const RULES = 7; // raise when levels change: a half-played level then restarts with the new army
 const KEY = 'lastRampart.v1', fresh = () => ({ v: 1, lv: 1, stars: {}, pu: [3, 3, 3, 3], size: 1, log: true, seen: {}, proved: {}, run: null });
 let S = fresh();
 // Progress is kept twice: by the browser, and by the app when there is one. A copy that can't be read is put aside
@@ -627,7 +627,7 @@ let notice = [0, 60]; function place() { const t = $('toast'), [a, b] = notice; 
 let toastT; const toast = (m, ms = 3200) => { $('toast').textContent = m; place(); $('toast').classList.remove('off'); clearTimeout(toastT); if (ms) toastT = setTimeout(() => $('toast').classList.add('off'), ms); }, hush = () => $('toast').classList.add('off');
 const pack = () => { S.run = { log: LG, n: L.n, ease: L.ease, par, s: { ...s,  T: Array.from(s.T), H: Array.from(s.H), M: Array.from(s.M) } }; store(); };
 const LANES = 'New: corridor level. Aim down the lanes.';
-const NEWS = { 2: 'New: beasts fill half a square. Balls glance off.', 3: 'New: row laser. Each ball takes 1 off the whole row.', 4: 'Tip: aim at the join of two creatures to strike both.', 5: LANES, 6: 'New: powder keg. Break it to blast its neighbours.', 7: 'New: column laser. It fires up and down.', 9: 'New: cross laser. It fires both ways at once.', 14: 'New: diagonal laser. Its beams bounce off the walls.' };
+const NEWS = { 2: 'New: beasts fill half a square. Balls glance off.', 3: 'New: row laser. Each ball takes 1 off the whole row.', 4: 'Tip: aim at the join of two creatures to strike both.', 5: LANES, 6: 'New: powder keg. Break it to destroy everything around it.', 7: 'New: column laser. It fires up and down.', 9: 'New: cross laser. It fires both ways at once.', 14: 'New: diagonal laser. Its beams bounce off the walls.' };
 let trip = 0; // a level that is still being scouted when the player goes back must not start later
 async function start(n, resume) {
   const mine = ++trip; hush(); shut(); mode = 'idle'; let k = known(n); if (!k) { s = null; card(`<h2 class="h">Scouting level ${big(n)}</h2><p>The robot is making sure this level can be beaten. It can take a few seconds.</p><div class="wait" aria-hidden="true"><i></i><i></i><i></i></div>`); k = await ensure(n); if (mine != trip) return; shut(); }
@@ -778,7 +778,7 @@ function rules() {
   p('To strike two neighbours with every ball, aim at the join between them. Both light up gold when you have it.'); p('Choose the ball size with Small, Medium and Large. In a small window, tap the ball button instead. Small balls slip through tight gaps. Large balls strike two at once more easily, but need wider gaps. You can switch before any throw.'); p('Balls fly at one steady speed for the first ten seconds. After that they slowly get faster, so a long throw doesn’t keep you waiting.');
   h('Corridor levels'); p('Every fifth level is a corridor level: long walls of small creatures with narrow lanes between them. The whole army is there from the start and no new ranks arrive, but it still marches one row closer after each throw. Send your balls down a lane, so that they bounce from wall to wall many times.'); p('Here the colours go by share: the creatures that start strongest in the level are dragons. Every tenth level is a hard corridor with bigger numbers.');
   h('The army, weakest to strongest in each level'); list(U.map((u, i) => [() => drawUnit(i), u.name])); p(''); p('The numbers a level starts with decide which creature is which. Each one keeps its look until it falls.');
-  list([[() => drawBeast(2, E.BR), 'Beast: fills half a square, so balls glance off its slope.'], [drawKeg, 'Powder keg: blasts all its neighbours when it breaks.']]);
+  list([[() => drawBeast(2, E.BR), 'Beast: fills half a square, so balls glance off its slope.'], [drawKeg, 'Powder keg: when it breaks, every creature around it is destroyed too.']]);
   h('On the field'); list([[() => drawOrb(E.PLUS), '+1 ball for the rest of the level. If it reaches the red line, you get it anyway.'], [() => drawOrb(E.PLUS2), '+2 balls, in corridor levels.'], [() => drawOrb(E.LROW), 'Lasers: each ball that passes takes 1 off every creature in the line of fire. Once hit, a laser is gone after that throw.'], [() => drawOrb(E.LDIAG), 'Diagonal laser. Fires in an X. The beams bounce off the side walls.']]);
   h('Your power-ups'); p('You start with three of each. The first time you win three stars on a level, you earn one more at random. The long guide never runs out.'); list(TOOLS.map(t => [t.id, `${t.full}: ${t.text}`]));
   h('Can every level be beaten?'); p('Yes. A robot player beats every level before you see it, using the same balls and no power-ups.');
