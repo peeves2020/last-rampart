@@ -1,8 +1,8 @@
 {
- "version": 3,
+ "version": 4,
  "minShell": 1,
  "shell": 1,
- "notes": "Longer normal levels, far fewer triangles, and powder kegs now destroy everything around them.",
- "sha256": "ca7f5da94fdbbb85fda94f68753953f3b74a83b5288d5b825df681ebbe73b3d9",
- "bytes": 183746
+ "notes": "Stars now come from points! Blocks give 10, 20, 30 and so on within a round, so go for long chains. Power-ups build your chain too.",
+ "sha256": "71adef30f3c66817df01945ba282349255500488ef0d5fad3e62728a3c7f379a",
+ "bytes": 187954
 }

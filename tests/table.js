@@ -9,7 +9,7 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.join(__dirname, '..'), out = path.join(root, 'build'), file = a => path.join(out, `table-${a}.json`);
 function fingerprints(engine) { // of one engine file: (level, easing) => text
   const E = require(engine), src = fs.readFileSync(engine, 'utf8'), at = t => { const i = src.indexOf(t); if (i < 0) throw new Error('tests/table.js no longer finds "' + t + '" in the engine'); return i; };
-  const play = src.slice(0, at('  // ---------- levels')) + src.slice(at('  // ---------- lasers'), at('  // ---------- corridor levels')) + src.slice(at('  // ---------- state'));
+  const play = src.slice(0, at('  // ---------- levels')) + src.slice(at('  // ---------- lasers'), at('  // ---------- corridor levels')) + src.slice(at('  // ---------- state'), at('  // ---------- points'));
   return (n, ease) => { const h = crypto.createHash('sha256').update(play); for (let e = 0; e <= ease; e++) h.update(JSON.stringify(E.gen(n, e))); return h.digest('hex').slice(0, 16); };
 }
 module.exports = { fingerprints };

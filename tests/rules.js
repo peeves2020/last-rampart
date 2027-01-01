@@ -21,6 +21,9 @@ for (const [t, more] of [[E.PLUS, 1], [E.PLUS2, 2]]) {
 { let s = mk([row({ 0: [1, 50], 5: [E.LROW], 10: [1, 50] })]), v = E.volley(s, Math.PI / 2, 10); while (E.tick(s, v)); A.ok(s.H[s.W * 2] < 50 && s.H[s.W * 2] == s.H[s.W * 2 + 10]); E.endTurn(s, v); A.ok(!s.T.includes(E.LROW));
   s = mk([row({ 0: [1, 50], 5: [E.LROW] })]); E.endTurn(s, null); A.ok(s.T.includes(E.LROW), 'an unused laser stays'); }
 
+// points: the goals for two and three stars
+{ const t = require('fs').readFileSync(require('path').join(__dirname, '../game/proven.txt'), 'utf8').trim();
+  for (let n = 1; n <= 300; n++) { const L = E.gen(n, parseInt(t[2 * n - 2], 36)), g = E.goals(L, parseInt(t[2 * n - 1], 36)); A.ok(g.two > 0 && g.two < g.three && g.three % 50 == 0 && g.two % 50 == 0, 'level ' + n + ' has odd goals'); A.ok(g.three < 5 * g.bricks * (g.bricks + 1), 'level ' + n + ': three stars cannot be reached'); A.equal(E.stars(g, 0), 1); A.equal(E.stars(g, g.two), 2); A.equal(E.stars(g, g.three), 3); A.equal(E.stars(g, g.three - 10), 2); } }
 // a powder keg destroys all eight neighbours, whatever their numbers, and nothing further away; a second keg next to it goes off too
 { const f = () => row(Object.fromEntries([...Array(11).keys()].map(c => [c, [1, 900]]))), a = f(), b = f(); b.t[3] = E.KEG; b.h[3] = 5; b.t[4] = E.KEG; b.h[4] = 700;
   const s = mk([f(), a, b, f(), f()]), at = s.T.indexOf(E.KEG), r = (at / 11) | 0, left = s.left, died = []; E.damage(s, at, 5, { hit() {}, die: i => died.push(i) });

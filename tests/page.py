@@ -148,7 +148,7 @@ def boards(page):
         page.evaluate(SET, [[4, w // 2, 1, 3]])
         page.evaluate('LR.hurry = 8; LR.fire(Math.PI / 2)')
         page.click('#w1', timeout=20000)
-        ok(page.evaluate(f'LR.S.stars[{lv}]') == 3 and page.evaluate('LR.L.n') == lv + 1, f'clearing level {lv} wins it and leads to the next')
+        ok(page.evaluate(f'LR.S.stars[{lv}]') == 1 and page.evaluate('LR.L.n') == lv + 1, f'clearing level {lv} wins it and leads to the next')
         begin(page, lv)
         page.evaluate(SET, [[rows - 1, 0, 1, 900]])
         page.evaluate('LR.fire(1.2)')
@@ -203,10 +203,34 @@ def screens(browser):
     page.add_init_script(log)
     page.goto(page_file.as_uri())
     page.wait_for_function('window.LR')
-    # stars: what the top bar promises is what the rules give, for every throw
+    # points: 10, 20, 30 within a throw, from 10 again in the next; the bar lights exactly the stars that the rules give
     begin(page, 24)
-    ok(page.evaluate("""() => { const s = LR.s, keep = s.shots; let good = true; for (let t = 1; t < 60; t++) { s.shots = t - 1; LR.hud(); const now = E.stars(LR.par, t), said = document.getElementById('goal').innerText, m = said.match(/until throw (\\d+)/);
-        if (document.querySelectorAll('#goal .on').length != now) good = false; if (now > 1 ? !m || E.stars(LR.par, +m[1]) != now || E.stars(LR.par, +m[1] + 1) == now : !!m) good = false; } s.shots = keep; LR.hud(); return good; }"""), 'the stars and their last throw in the top bar match the rules')
+    ok(page.evaluate("""() => { const s = LR.s, g = LR.goal, keep = s.pts; let good = g.two > 0 && g.two < g.three; for (const v of [0, g.two - 10, g.two, g.three - 10, g.three, g.three * 3]) { s.pts = v; LR.hud(); const e = document.querySelectorAll('#goal svg.on').length;
+        if (e != E.stars(g, v) || e != 1 + (v >= g.two) + (v >= g.three) || document.getElementById('pts').textContent != v.toLocaleString('en-US')) good = false; } s.pts = keep; LR.hud(); return good; }"""), 'the star bar matches the rules, just below and at each goal')
+    begin(page, 24)
+    page.evaluate('() => { const s = LR.s; for (let i = 0; i < s.N; i++) if (E.isBrick(s.T[i])) s.H[i] = 3; }')
+    seen = []
+    for _ in range(2):
+        had = page.evaluate('[LR.s.pts, LR.s.left]')
+        page.evaluate('LR.fire(1.2)')
+        ready(page)
+        if page.evaluate("LR.mode") != 'aim': break
+        seen.append((page.evaluate('LR.s.pts') - had[0], had[1] - page.evaluate('LR.s.left')))
+    ok(seen and max(k for _, k in seen) > 3 and all(p == 5 * k * (k + 1) for p, k in seen), f'a throw gives 10, 20, 30 and so on, and the next starts at 10 again: {seen}')
+    now = page.evaluate('LR.s.pts')
+    page.reload(); page.wait_for_function('window.LR'); page.click('#play'); ready(page)
+    ok(page.evaluate('LR.s.pts') == now and page.inner_text('#pts') == f'{now:,}', 'points are saved with the level')
+    k = page.evaluate("() => { const s = LR.s, r = E.lowest(s); let k = 0; for (let c = 0; c < s.W; c++) k += E.isBrick(s.T[r * s.W + c]); LR.S.pu[1] = 1; LR.use(1); return k; }")
+    ok(k > 0 and page.evaluate('LR.s.pts') == now + 5 * k * (k + 1), f'the {k} blocks a power-up breaks build a chain too')
+    page.reload(); page.wait_for_function('window.LR'); page.click('#play'); ready(page)
+    left = page.evaluate('LR.s.left')
+    page.evaluate('LR.fire(1.9)')
+    ready(page)
+    k += left - page.evaluate('LR.s.left')
+    ok(page.evaluate('LR.s.pts') == now + 5 * k * (k + 1) and page.evaluate('LR.chain') == 0, f'the throw after it carries the chain on, to {k} blocks, also after a restart, and then it ends')
+    part = page.evaluate('() => { const g = LR.goal; delete LR.S.run.s.pts; const d = LR.S.run.s.left; localStorage.setItem("lastRampart.v1", JSON.stringify(LR.S)); return Math.round(g.three * (1 - d / g.bricks) / 10) * 10; }')
+    page.reload(); page.wait_for_function('window.LR'); page.click('#play'); ready(page)
+    ok(page.evaluate('LR.s.pts') == part > 0, 'a level begun before there were points gets its fair share')
     # power-ups: ready, on, none left, in flight
     page.evaluate('LR.S.pu = [3, 2, 3, 0]; LR.hud()')
     say = lambda i: page.inner_text(f'#t-{i} b')
@@ -237,7 +261,7 @@ def screens(browser):
     for first in (True, False):
         begin(page, 24)
         page.evaluate(SET, [[6, 5, 1, 1]])
-        page.evaluate('LR.fire(Math.PI / 2)')
+        page.evaluate('LR.s.pts = LR.goal.three - 10; LR.fire(Math.PI / 2)')  # the last block brings the third star
         page.wait_for_function("LR.mode == 'over'")
         page.mouse.click(206, 500)
         ok(page.is_visible('#w1') and page.is_visible('#w2') and page.is_visible('[data-f]') and page.is_visible('#gift') == first and 'Level 24 cleared in 1 throw' in page.inner_text('#card'), 'a tap brings the win screen at once, ' + ('with a gift' if first else 'and no second gift') + ', with Play again also after three stars')

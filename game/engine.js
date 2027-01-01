@@ -389,8 +389,13 @@ const E = (() => {
       for (let e = ease + 1; ; e++) { const q = robot(gen(n, e), SMART, 77 + e); if (q.win) return { ease: e, par: q.shots, plan: q.plan }; }
     }
   }
-  const stars = (par, shots) => shots <= par + Math.ceil(par * 0.15) ? 3 : shots <= par + Math.ceil(par * 0.5) ? 2 : 1;
   function replay(L, plan) { const s = init(L); for (const a of plan) { const v = volley(s, a, s.balls); while (tick(s, v)); const e = endTurn(s, v); if (e) return e; } return 'unfinished'; }
-  return { SIZES, get touched() { return touched; }, W, ROWS, N, R, FLOOR, STEP, GAP, MINA, SQ, TL, TR, BL, BR, KEG, PLUS, LROW, LCOL, LCROSS, LDIAG, PLUS2, TOP, isBrick, isLaser, isPlus, plusOf, isBoss, isCorridor, gen, diagCells, init, clone, advance, lowest, damage, volley, moveBall, tick, endTurn, robot, prove, stars, replay, dir, startBalls };
+  // ---------- points ----------
+  // The bricks broken in one round (a throw and the power-ups used just before it) give 10, 20, 30 and so on; the next round starts at 10 again.
+  // Goals follow the size of the level and the robot's number of throws: breaking the same share every throw gives 5 * bricks * (share + 1).
+  const worthOf = k => 10 * k;
+  function goals(L, par) { let b = 0; for (const r of L.rows) for (const t of r.t) if (isBrick(t)) b++; const even = 5 * b * (b / par + 1), three = Math.round(even * (L.corridor ? 1.6 : 1.3) / 50) * 50; return { bricks: b, three, two: Math.round(three * 0.8 / 50) * 50 }; }
+  const stars = (goal, points) => points >= goal.three ? 3 : points >= goal.two ? 2 : 1;
+  return { SIZES, get touched() { return touched; }, W, ROWS, N, R, FLOOR, STEP, GAP, MINA, SQ, TL, TR, BL, BR, KEG, PLUS, LROW, LCOL, LCROSS, LDIAG, PLUS2, TOP, isBrick, isLaser, isPlus, plusOf, isBoss, isCorridor, gen, diagCells, init, clone, advance, lowest, damage, volley, moveBall, tick, endTurn, robot, prove, worthOf, goals, stars, replay, dir, startBalls };
 })();
 if (typeof module !== 'undefined') module.exports = E;

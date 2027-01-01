@@ -65,9 +65,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--crystal);outlin
 #hud{position:absolute;z-index:2;top:var(--top);left:16px;right:16px;height:48px;display:grid;grid-template-columns:48px minmax(0,1fr) minmax(48px,auto);column-gap:8px;align-items:center;text-align:center;pointer-events:none}
 #hud button{pointer-events:auto}
 #mid{overflow:hidden}#lv{line-height:26px;white-space:nowrap;color:var(--quiet)}#lv b{font-size:var(--l);color:var(--text)}#lv i{font-style:normal}
-#goal{white-space:nowrap}#goal .stars{margin-right:6px}
-#mid.f1 #lv{font-size:var(--s)}#mid.f2 #lv{font-size:var(--s)}#mid.f2 #lv b{font-size:var(--m)}#mid.f2 #lv .w{display:none}#goal .x,#mid.f3 #goal .w,#mid.f3 .z{display:none}#mid.f3 #goal .x{display:inline}#mid.f1 #goal svg,#mid.f2 #goal svg{width:12px;height:12px}
-#thr b{display:block;font-size:var(--l);line-height:26px;color:var(--text)}
+/* the way to three stars: the bar fills with points, each star stands where it is earned */
+#goal{height:22px;padding:2px 8px 0 0}#goal .track{position:relative;height:16px;margin-right:8px}#goal .track>i{position:absolute;left:0;right:0;top:5px;height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}#goal .track>i>i{display:block;height:100%;border-radius:3px;background:var(--gold);transform-origin:0 50%;transition:transform .2s var(--out)}
+#goal svg{position:absolute;top:0;width:16px;height:16px;margin-left:-8px;fill:var(--stone);stroke:var(--night);stroke-width:2px;paint-order:stroke}#goal svg:first-of-type{margin-left:0}#goal svg.on{fill:var(--gold)}#goal svg.new{animation:earn .32s var(--out)}@keyframes earn{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}#goal .tgt{display:none}
+#mid.f3 #goal{display:none}#mid.f3+#thr b{font-size:var(--m)}
+#card .sum{margin:0 0 4px;color:var(--gold)}#card .sum b{font-size:var(--l)}
+#mid.f1 #lv{font-size:var(--s)}#mid.f2 #lv{font-size:var(--s)}#mid.f2 #lv b{font-size:var(--m)}#mid.f2 #lv .w,#mid.f3 .z{display:none}
+#thr b{display:block;min-width:var(--pw,3ch);font-size:var(--l);line-height:26px;color:var(--text)}
 #size{display:none;width:72px;height:48px;border-radius:16px;background:var(--wall);font-size:var(--s);line-height:14px;font-weight:600;align-content:center;justify-items:center;row-gap:4px}#size .dot{margin:auto}
 #size:disabled{color:var(--quiet)}#size:disabled .dot{opacity:.5}
 #foot,#deck{position:absolute;z-index:2;left:0;right:0;bottom:0;pointer-events:none}#foot button,#deck button{pointer-events:auto}
@@ -87,7 +91,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--crystal);outlin
 /* wide: the wall stands at the right, the stones point at the field */
 .wide #hud{left:0;right:auto;top:0;bottom:0;height:auto;width:var(--side);padding:var(--pad);display:flex;flex-direction:column;align-items:flex-start;text-align:left}
 .wide #hud>*{margin-bottom:var(--vgap);flex:none}.wide #mid{width:100%;overflow:visible}.wide #lv{white-space:normal;font-size:var(--s);line-height:16px}.wide #lv span{display:block}.wide #lv i{display:none}.wide #lv b{display:block;font-size:var(--big);line-height:1}
-.wide #goal{white-space:normal;margin-top:var(--vgap)}.wide #goal .stars{display:grid;justify-content:start;margin:0 0 4px}
+.wide #goal{height:auto;padding:0;margin-top:var(--vgap)}.wide #goal .tgt{display:block;margin-top:4px;line-height:18px}.wide #thr b.long{font-size:var(--l)}
 .wide #thr{display:flex;flex-direction:column-reverse}.wide #thr b{font-size:var(--big);line-height:1}
 .narrow #tray svg{width:20px;height:20px}.narrow #tray .in{column-gap:4px}.wide.narrow #tray .down .in{transform:translateX(-5px)}
 .wide.short #size{display:grid;width:100%;margin:auto 0 0}.wide.short #sizes{display:none}.wide.short.flying #size{visibility:hidden}
@@ -98,7 +102,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--crystal);outlin
 .wide #deck{right:auto;width:var(--side);height:auto;padding:var(--pad)}.wide #sizes{grid-auto-flow:row;width:100%}.wide #sizes button{justify-content:flex-start;padding-left:12px}.wide #deck{align-items:end}
 </style>
 <div id="stage"><canvas id="cv" aria-label="Game board"></canvas></div>
-<header id="hud"><button id="pause" class="sq" aria-label="Pause"></button><div id="mid"><div id="lv"></div><div id="goal" class="q"></div></div><div id="thr" class="q"></div><button id="size"></button></header>
+<header id="hud"><button id="pause" class="sq" aria-label="Pause"></button><div id="mid"><div id="lv"></div><div id="goal" class="q" role="img"></div></div><div id="thr" class="q"></div><button id="size"></button></header>
 <footer id="foot"><div id="tray"></div><div id="base"></div></footer>
 <div id="deck"><div id="sizes" class="set" role="radiogroup" aria-label="Ball size"></div><div id="fly" class="off"><button class="alt" id="recall">Recall balls</button></div></div>
 <div id="toast" class="off" role="status"></div>
@@ -340,7 +344,8 @@ let s = null, L = null, par = 0, mode = 'idle', vol = null, aim = null, path = n
 let unit = 30, cell = 30, ox = 0, oy = 0, vw = 0, vh = 0, dpr = 1, laid = '', bg = null, spr = null, dig = null, ballS = null;
 let repaint = false, corr = false, strong = 1; // corridor level, and its strongest number at the start
 let drop = 0, dropFrom = 0, dropT = 1, shake = 0, acc = 0, clock = 0, last = 0, sinceHit = 0;
-let flash = new Float32Array(N), parts = [], beams = [], flyers = [], homers = [], pops = [], rings = [], after = null;
+let flash = new Float32Array(N), parts = [], beams = [], flyers = [], homers = [], pops = [], rings = [], tags = [], after = null;
+let goal = null; // the points needed for each star
 const px = c => ox + c * cell, py = r => oy + r * cell;
 // take over the sizes of the level that is about to be shown
 function dims() { W = s.W; ROWS = s.ROWS; N = s.N; FLOOR = s.FLOOR; TOP = s.TOP; SC = s.k; corr = !!L.corridor; flash = new Float32Array(N); strong = 1; for (const r of L.rows) for (const h of r.h) if (h > strong) strong = h; cast(); }
@@ -446,10 +451,16 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const PMAX = 260, bit = p => { if (parts.length < PMAX) parts.push(p); }; // positions in cells, speeds and sizes in normal squares
 const burst = (c, r, col, n, v = 5) => { if (parts.length > 180) n = Math.min(n, 2); for (let i = 0; i < n; i++) { const a = rnd(0, TAU), q = rnd(.3, 1) * v; bit({ x: c, y: r, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 1.5, t: 0, life: rnd(.3, .7), z: rnd(.05, .14), col }); } };
 const ring = (x, y, col, z, wait = 0) => { if (rings.length < 28) rings.push({ x, y, col, z, t: -wait }); };
+// points: 10 for the first brick of a round, 20 for the second and so on. A round is a throw and the power-ups used just before it
+function earn(c, r) {
+  const v = E.worthOf(++s.chain); s.pts += v; points();
+  const t = tags.find(t => t.t < .22 && Math.hypot(t.x - c, t.y - r) < .9 * SC); // close together at once: one number, the higher
+  if (t) { t.v = v; t.x = c; t.y = r; } else { tags.push({ x: c, y: r, v, t: 0 }); if (tags.length > 14) tags.shift(); }
+}
 const ev = {
   hit(i) { flash[i] = 1; sinceHit = 0; },
   die(i, t) {
-    const c = i % W + .5, r = (i / W | 0) + .5, k = kind(i), u = U[k], z = corr ? .62 : 1; flash[i] = 0; sinceHit = 0; if (pops.length < 48) pops.push({ x: c, y: r, type: t, k, t: 0 });
+    const c = i % W + .5, r = (i / W | 0) + .5, k = kind(i), u = U[k], z = corr ? .62 : 1; flash[i] = 0; sinceHit = 0; earn(c, r); if (pops.length < 48) pops.push({ x: c, y: r, type: t, k, t: 0 });
     if (t == E.KEG) { burst(c, r, '#ffc23d', 22, 9); burst(c, r, '#ff7a3d', 16, 7); ring(c, r, '#ffc23d', 1.7 * z); ring(c, r, '#ff7a3d', 1.3 * z, .06); beams.push({ i, t: -1, a: 1 }); shake = Math.max(shake, .22); }
     else { ring(c, r, u.a, z); if (rings.length < 14) ring(c, r, '#fff', z * .8, .07); burst(c, r, u.a, corr ? 3 : 6); burst(c, r, '#fff', corr ? 1 : 2, 3); }
   },
@@ -517,6 +528,7 @@ function frame(now) {
   // launcher
   launcher(px(s.x), Fy, aim == null ? 0 : Math.PI / 2 - aim, unit, dpr); count(px(s.x), Fy);
   for (const f of flyers) { f.t += dt * 2.2; const k = Math.min(1, f.t), e = k * k; tx('+' + f.n, px(f.x + (s.x - f.x) * e), py(f.y + (FLOOR - f.y) * e), unit * .5, '#ffb066', '#4a1404'); } flyers = flyers.filter(f => f.t < 1);
+  for (const t of tags) { t.t += dt; const k = Math.min(1, t.t / .12), z = Math.max(14, unit * Math.min(.72, .42 + t.v / 1000)) * (calm ? 1 : .7 + .3 * k), x = Math.max(ox + z, Math.min(px(W) - z, px(t.x))); g.globalAlpha = Math.min(1, (.85 - t.t) * 4); tx(big(t.v), x, py(t.y) - (calm ? 0 : unit * .55 * (1 - Math.pow(1 - t.t / .85, 2))), z, '#ffd257', '#2a1a06'); g.globalAlpha = 1; } tags = tags.filter(t => t.t < .8);
   for (const p of parts) { p.t += dt; p.vy += 9 * dt; p.x += p.vx * SC * dt; p.y += p.vy * SC * dt; const k = 1 - p.t / p.life; if (k <= 0) continue; g.globalAlpha = k; g.fillStyle = p.col; const w = p.z * unit * (1 + k); g.fillRect(px(p.x) - w / 2, py(p.y) - w / 2, w, w); } g.globalAlpha = 1; parts = parts.filter(p => p.t < p.life);
   if (busy) { const t = performance.now() - t0; work.n++; work.ms += t; if (t > work.max) work.max = t; }
 }
@@ -595,13 +607,19 @@ function drawWall() {
 }
 
 // ================= top bar, tray, ball size =================
-const lim3 = () => { let k = par; while (E.stars(par, k + 1) == 3) k++; return k; }, lim2 = () => { let k = par; while (E.stars(par, k + 1) >= 2) k++; return k; };
+let lit = 1;
+function points() { // the score, the bar and its stars; cheap enough to run for every brick
+  const now = E.stars(goal, s.pts), b = $('goal'), fill = b.querySelector('.track i i'); if (!fill) return; $('pts').textContent = big(s.pts); fill.style.transform = `scaleX(${Math.min(1, s.pts / goal.three)})`;
+  if (now != lit) { b.querySelectorAll('svg').forEach((e, i) => { const on = i < now; e.classList.toggle('new', on && i >= lit); e.classList.toggle('on', on); }); lit = now; }
+  b.setAttribute('aria-label', `${big(s.pts)} points. Two stars at ${big(goal.two)}, three stars at ${big(goal.three)}.`);
+}
 function hud() {
-  const n = L.n, now = E.stars(par, s.shots + 1), m = $('mid'), lab = L.boss ? 'Hard<span class="z"> corridor</span>' : corr ? 'Corridor' : '';
+  const n = L.n, m = $('mid'), lab = L.boss ? 'Hard<span class="z"> corridor</span>' : corr ? 'Corridor' : '';
   $('lv').innerHTML = `<span class="w">Level </span><b>${big(n)}</b>${lab && `<span><i> · </i>${lab}</span>`}`;
-  $('goal').innerHTML = stars(now) + (now > 1 ? `<span class="w">until throw </span><span class="x">to </span>${now == 3 ? lim3() : lim2()}` : '<span class="w">from now on</span>');
-  $('thr').innerHTML = `<b>${s.shots + 1}</b>Throw`;
-  for (const c of ['', 'f1', 'f2', 'f2 f3']) { m.className = c; if ($('app').classList.contains('wide') || $('lv').scrollWidth <= m.clientWidth && $('goal').scrollWidth <= m.clientWidth) break; }
+  lit = E.stars(goal, s.pts); const at = [0, goal.two / goal.three * 100, 100];
+  $('goal').innerHTML = `<div class="track"><i><i></i></i>${at.map((p, i) => star(i < lit).replace('<svg', `<svg style="left:${p}%"`)).join('')}</div><div class="tgt">Three stars at ${big(goal.three)}</div>`;
+  const top = big(Math.max(goal.three, s.pts)); $('thr').innerHTML = `<b id="pts"${top.length > 4 ? ' class="long"' : ''} style="--pw:${top.length - .6 * (top.length > 3)}ch"></b>Points`; points();
+  for (const c of ['', 'f1', 'f2', 'f2 f3']) { m.className = c; if ($('app').classList.contains('wide') || $('lv').scrollWidth <= m.clientWidth && m.clientWidth >= (c == 'f2 f3' ? 0 : 92)) break; }
   sizeButton(); tray();
 }
 const SIZE = ['Small', 'Medium', 'Large'], DOT = [8, 12, 20], rad = () => E.SIZES[S.size], dot = i => `<span class="dot" style="--d:${DOT[i]}px"></span>`;
@@ -632,11 +650,13 @@ let trip = 0; // a level that is still being scouted when the player goes back m
 async function start(n, resume) {
   const mine = ++trip; hush(); shut(); mode = 'idle'; let k = known(n); if (!k) { s = null; card(`<h2 class="h">Scouting level ${big(n)}</h2><p>The robot is making sure this level can be beaten. It can take a few seconds.</p><div class="wait" aria-hidden="true"><i></i><i></i><i></i></div>`); k = await ensure(n); if (mine != trip) return; shut(); }
   const r = resume && S.run && S.run.n == n && S.run.s && S.run.s.T && S.run.s.T.length == S.run.s.N ? S.run : null; par = r ? r.par : k[1]; L = E.gen(n, r ? r.ease : k[0]); L.ease = r ? r.ease : k[0];
-  if (r) { s = { ...r.s, T: Uint8Array.from(r.s.T), H: Int16Array.from(r.s.H), M: Int16Array.from(r.s.M) }; } else s = E.init(L); dims();
+  if (r) { s = { ...r.s, T: Uint8Array.from(r.s.T), H: Int16Array.from(r.s.H), M: Int16Array.from(r.s.M) }; } else s = E.init(L); goal = E.goals(L, par); s.chain = s.chain || 0; tags = [];
+  if (s.pts == null) s.pts = r ? Math.round(goal.three * (1 - s.left / goal.bricks) / 10) * 10 : 0; // a level begun before there were points gets its share for what has already fallen
+  dims();
   LG = r && r.log ? r.log : newLog(); send();
   arm = { balls: false, guide: false }; parts = []; beams = []; flyers = []; homers = []; pops = []; rings = []; DA.fill(0); aim = null; path = null; vol = null; shake = 0;
   $('home').hidden = true; layout(); if (!r) { dropFrom = Math.round(6 * SC); dropT = 0; drop = -dropFrom; mode = 'march'; after = () => ready(); } else { dropT = 1; drop = 0; ready(); }
-  hud(); if (!r) { if (n == 1) toast('Drag to aim, then let go to fire.', 0); else if (corr && !S.seen[5]) { S.seen[5] = 1; toast(LANES, 6000); } else if (NEWS[n] && !S.seen[n]) { S.seen[n] = 1; toast(NEWS[n], 5000); } else if (L.boss) toast('Hard corridor: bigger numbers, same rules.'); }
+  hud(); if (!r) { if (n == 1) toast('Drag to aim, then let go to fire.', 0); else if (corr && !S.seen[5]) { S.seen[5] = 1; toast(LANES, 6000); } else if (NEWS[n] && !S.seen[n]) { S.seen[n] = 1; toast(NEWS[n], 5000); } else if (L.boss) toast('Hard corridor: bigger numbers, same rules.'); else if (!S.seen.pts) { S.seen.pts = 1; toast('New: points. Break more in one throw to earn more stars.', 5000); } }
   ensure(n + 1);
 }
 function ready() { mode = 'aim'; thinkFrom = performance.now(); aim = null; path = null; pack(); hud(); if (E.lowest(s) >= ROWS - 1) toast('One more step and they reach the wall!', 2600); }
@@ -646,7 +666,7 @@ function fire(a) {
   if (arm.balls) S.pu[2]--; arm.balls = arm.guide = false; vol = E.volley(s, a, n, rad()); aim = a; path = null; acc = 0; age = 0; sinceHit = 0; mode = 'fly'; store(); hud();
 }
 function finishThrow(called) {
-  { const o = LG.throws[LG.throws.length - 1]; o.flightMs = Math.round(performance.now() - flown); o.ticks = vol.t; o.recalled = !!called; o.hpAfter = total(); o.leftAfter = s.left; o.plus = s.gain; o.fps = Math.round(frames / Math.max(.001, o.flightMs / 1000)); o.slowFrames = slow; }
+  { const o = LG.throws[LG.throws.length - 1]; o.flightMs = Math.round(performance.now() - flown); o.ticks = vol.t; o.recalled = !!called; o.hpAfter = total(); o.leftAfter = s.left; o.broke = s.chain; o.points = s.pts; s.chain = 0; o.plus = s.gain; o.fps = Math.round(frames / Math.max(.001, o.flightMs / 1000)); o.slowFrames = slow; }
   // balls still in the air (a recall, or the winning hit) fly back to the wall
   { const to = vol.first >= 0 ? vol.first : s.x; for (let i = vol.home; i < vol.out; i++) if (vol.A[i] >= 0) homers.push({ x: vol.X[i], y: vol.Y[i], to, t: 0 }); }
   mode = 'march'; const e = E.endTurn(s, vol, ev); vol = null; aim = null;
@@ -665,7 +685,7 @@ function use(i) {
   if (!S.pu[i]) return toast('None left. Three-star wins earn more.');
   const ty = { at: LG.throws.length, tool: t.id, hp: total() }; LG.tray.push(ty);
   if (i == 0) { const d = []; for (let k = 0; k < N; k++) d.push(E.isBrick(s.T[k]) ? Math.max(1, Math.round(s.H[k] * .2)) : 0); d.forEach((v, k) => v && E.damage(s, k, v, ev)); shake = .5; toast('Earthquake! Every number falls by 20%.', 1800); }
-  if (i == 1) { const r = E.lowest(s); if (r < 0) return; for (let c = 0; c < W; c++) { const k = r * W + c, q = s.T[k]; if (E.isBrick(q)) { s.left--; burst(c + .5, r + .5, U[kind(k)].a, 9); } if (E.isPlus(q)) { s.balls += E.plusOf(q); ev.autoPlus(c, q); flyers[flyers.length - 1].y = r + .5; } s.T[k] = 0; s.H[k] = 0; flash[k] = 0; } beams.push({ i: r * W + (W >> 1), t: E.LROW, a: 1.6 }); toast('Lowest rank cleared.', 1500); }
+  if (i == 1) { const r = E.lowest(s); if (r < 0) return; for (let c = 0; c < W; c++) { const k = r * W + c, q = s.T[k]; if (E.isBrick(q)) { s.left--; earn(c + .5, r + .5); burst(c + .5, r + .5, U[kind(k)].a, 9); } if (E.isPlus(q)) { s.balls += E.plusOf(q); ev.autoPlus(c, q); flyers[flyers.length - 1].y = r + .5; } s.T[k] = 0; s.H[k] = 0; flash[k] = 0; } beams.push({ i: r * W + (W >> 1), t: E.LROW, a: 1.6 }); toast('Lowest rank cleared.', 1500); }
   if (i == 3) { const m = Math.max(TOP + 3, E.lowest(s)), row = new Array(ROWS).fill(0), col = new Array(W).fill(0); for (let k = 0; k < N; k++) if (E.isBrick(s.T[k])) { row[k / W | 0]++; col[k % W]++; }
     // only where the line holds at least four blocks right now; if there are too few such places, the best ones
     let e = []; for (let k = TOP * W; k < (m + 1) * W; k++) if (!s.T[k]) e.push([k, E.LROW, row[k / W | 0]], [k, E.LCOL, col[k % W]]); if (!e.length) { LG.tray.pop(); return toast('No empty spots for lasers right now.'); } ty.put = [];
@@ -708,23 +728,23 @@ function loseSky() {
 let late = 0, reveal = null; // the dialog after the last throw comes by itself, or at once when the player taps
 const soon = (fn, ms) => { clearTimeout(late); reveal = () => { clearTimeout(late); reveal = null; if (mode == 'over') fn(); }; late = setTimeout(() => reveal && reveal(), ms); };
 function win() {
-  mode = 'over'; LG.stars = E.stars(par, s.shots); LG.shots = s.shots; endLog('win'); const n = L.n, k = E.stars(par, s.shots), old = S.stars[n] || 0; let gift = -1; if (k == 3 && old < 3) { gift = Math.random() * 4 | 0; S.pu[gift]++; }
+  mode = 'over'; const k = E.stars(goal, s.pts); LG.stars = k; LG.shots = s.shots; LG.points = s.pts; LG.goal = goal.three; endLog('win'); const n = L.n, old = S.stars[n] || 0; let gift = -1; if (k == 3 && old < 3) { gift = Math.random() * 4 | 0; S.pu[gift]++; }
   S.stars[n] = Math.max(old, k); S.lv = Math.max(S.lv, n + 1); S.run = null; store(); ensure(n + 1); hud();
   for (let i = 0; i < 60; i++) bit({ x: rnd(0, W), y: rnd(3, 10) * SC, vx: rnd(-3, 3), vy: rnd(-7, 0), t: 0, life: rnd(.8, 1.6), z: rnd(.1, .22), col: U[i % 5].a });
   soon(() => {
-    card(`<h2 class="h">The wall holds</h2><p>Level ${big(n)} cleared in ${s.shots} throw${s.shots == 1 ? '' : 's'}${k < 3 ? `. Three stars needs ${lim3()} or fewer.` : ''}</p>${gift >= 0 ? `<div class="gift" id="gift"><i>${ic(TOOLS[gift].id, 32)}</i><span><b>+1 ${TOOLS[gift].full}</b><span class="q">You now have ${big(S.pu[gift])}</span></span></div>` : ''}<button class="main" id="w1">Next level</button><div class="two"><button class="alt" id="w2">Play again</button><button class="alt" id="w3">Home</button></div>${feel(n)}`,
+    card(`<h2 class="h">The wall holds</h2><p class="sum"><b>${big(s.pts)}</b> points</p><p>Level ${big(n)} cleared in ${s.shots} throw${s.shots == 1 ? '' : 's'}${k < 3 ? `. Three stars needs ${big(goal.three)} points.` : ''}</p>${gift >= 0 ? `<div class="gift" id="gift"><i>${ic(TOOLS[gift].id, 32)}</i><span><b>+1 ${TOOLS[gift].full}</b><span class="q">You now have ${big(S.pu[gift])}</span></span></div>` : ''}<button class="main" id="w1">Next level</button><div class="two"><button class="alt" id="w2">Play again</button><button class="alt" id="w3">Home</button></div>${feel(n)}`,
       `<div class="trio" role="img" aria-label="${k} of 3 stars">${[1, 3, 2].map((q, i) => `<div class="${i == 1 ? 'mid' : ''}${k >= [1, 2, 3][i] ? '' : ' no'}">${cut(k >= [1, 2, 3][i])}<i></i></div>`).join('')}</div>`, winSky);
     act('w1', () => { shut(); start(n + 1); }); act('w2', () => { shut(); start(n); }); act('w3', home);
   }, 800);
 }
 function lose() {
-  mode = 'over'; LG.shots = s.shots; endLog('lose'); shake = .6; const n = L.n; S.run = null; store(); for (let c = 0; c < 11; c++) burst((c + .5) * SC, ROWS + .2, '#ff5a74', 7, 6);
+  mode = 'over'; LG.shots = s.shots; LG.points = s.pts; LG.goal = goal.three; endLog('lose'); shake = .6; const n = L.n; S.run = null; store(); for (let c = 0; c < 11; c++) burst((c + .5) * SC, ROWS + .2, '#ff5a74', 7, 6);
   { const all = []; for (let i = 0; i < N; i++) if (E.isBrick(s.T[i])) all.push([kind(i), s.H[i], i / W | 0]); const a = all.filter(b => b[2] == ROWS - 1).sort((a, b) => b[1] - a[1])[0] || all[0]; through = [a, ...all.filter(b => b != a).sort((a, b) => b[1] - a[1]).slice(0, 3)]; }
   soon(() => { card(`<h2 class="h">The wall is breached</h2><p>${big(s.left)} creature${s.left == 1 ? ' was' : 's were'} left on level ${big(n)}. The robot cleared it in ${par} throws without power-ups.</p><button class="main" id="l1">Try again</button><button class="alt" id="l3">Home</button>${feel(n)}`, crest(true), loseSky); act('l1', () => { shut(); start(n); }); act('l3', home); }, 900);
 }
 function pause() {
   if (!L || mode == 'over' || mode == 'idle') return;
-  card(`<h2 class="h">Paused</h2><p>Level ${big(L.n)} is saved after every throw</p><button class="main" id="p1">Continue</button><div class="two"><button class="alt" id="p2">Restart level</button><button class="alt" id="p4">How to play</button><button class="alt" id="p6">Settings</button><button class="alt" id="p3">Home</button>${logging() ? '<button class="alt odd" id="p5">Flag something odd</button>' : ''}</div>`);
+  card(`<h2 class="h">Paused</h2><p>Level ${big(L.n)} is saved after every throw.<br>Two stars at ${big(goal.two)} points, three at ${big(goal.three)}.</p><button class="main" id="p1">Continue</button><div class="two"><button class="alt" id="p2">Restart level</button><button class="alt" id="p4">How to play</button><button class="alt" id="p6">Settings</button><button class="alt" id="p3">Home</button>${logging() ? '<button class="alt odd" id="p5">Flag something odd</button>' : ''}</div>`);
   if (logging()) act('p5', () => { LG.flags.push({ at: LG.throws.length, when: new Date().toISOString(), ...snap() }); store(); send(); $('p5').textContent = 'Flagged. Tell Claude what you saw.'; $('p5').disabled = true; });
   act('p1', shut); act('p2', () => { const n = L.n; endLog('restarted'); shut(); S.run = null; start(n); }); act('p3', home); act('p4', () => open('help')); act('p6', () => open('settings'));
 }
@@ -773,7 +793,8 @@ function settings() {
 }
 function rules() {
   const R = $('rules'), h = t => { const e = document.createElement('h3'); e.textContent = t; R.append(e); }, p = t => { const e = document.createElement('p'); e.textContent = t; R.append(e); }, list = a => { const u = document.createElement('ul'); a.forEach(([art, t]) => { const l = document.createElement('li'), d = document.createElement('div'); d.textContent = t; if (typeof art == 'string') { const t = document.createElement('span'); t.className = 'ic'; t.innerHTML = ic(art, 30); l.append(t, d); } else l.append(icon(art), d); u.append(l); }); R.append(u); };
-  h('Hold the wall'); p('Drag to aim and let go to fire. To cancel, drag back onto the launcher before letting go. Every hit takes 1 off a creature’s number, and it falls at zero.'); p('After each throw the army marches one row closer. If a creature steps over the red line, the wall is breached. Clear them all to win. Fewer throws earn more stars.');
+  h('Hold the wall'); p('Drag to aim and let go to fire. To cancel, drag back onto the launcher before letting go. Every hit takes 1 off a creature’s number, and it falls at zero.'); p('After each throw the army marches one row closer. If a creature steps over the red line, the wall is breached. Clear them all to win.');
+  h('Points and stars'); p('The first block you break in a round gives 10 points, the second 20, the third 30 and so on. After each throw it starts at 10 again, so one big chain is worth far more than many small ones. Blocks broken by a power-up before you throw are part of the same chain.'); p('Clearing the level gives one star. The bar at the top shows how many points you need for the second and third.');
   p('Two rows under the ceiling always stay open. Find a way up, and your balls get in behind the army and keep bouncing there.');
   p('To strike two neighbours with every ball, aim at the join between them. Both light up gold when you have it.'); p('Choose the ball size with Small, Medium and Large. In a small window, tap the ball button instead. Small balls slip through tight gaps. Large balls strike two at once more easily, but need wider gaps. You can switch before any throw.'); p('Balls fly at one steady speed for the first ten seconds. After that they slowly get faster, so a long throw doesn’t keep you waiting.');
   h('Corridor levels'); p('Every fifth level is a corridor level: long walls of small creatures with narrow lanes between them. The whole army is there from the start and no new ranks arrive, but it still marches one row closer after each throw. Send your balls down a lane, so that they bounce from wall to wall many times.'); p('Here the colours go by share: the creatures that start strongest in the level are dragons. Every tenth level is a hard corridor with bigger numbers.');
@@ -818,7 +839,7 @@ const boot = d => { recall(d && d.v ? d : null); rules(); home(); requestAnimati
   if (VERSION && S.version && S.version < VERSION && NOTES) { card('<h2 class="h">What’s new</h2><p id="nt"></p><button class="main" id="n1">Got it</button>'); $('nt').textContent = NOTES; act('n1', shut); } if (VERSION && S.version != VERSION) { S.version = VERSION; store(); }
   if (host) setTimeout(() => { if (!window.LRBroken) host.ready(VERSION); }, 1200); };
 const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => S);
-window.LR = { paint: (i, px) => icon(() => drawUnit(i), px), get s() { return s; }, get mode() { return mode; }, get S() { return S; }, get L() { return L; }, get par() { return par; }, fire, start, use,
+window.LR = { paint: (i, px) => icon(() => drawUnit(i), px), get s() { return s; }, get mode() { return mode; }, get S() { return S; }, get L() { return L; }, get par() { return par; }, get goal() { return goal; }, get chain() { return s.chain; }, fire, start, use,
   // for tests
   get vol() { return vol; }, get age() { return age; }, set hurry(v) { hurry = v; }, get path() { return path; }, work, pace, kind, look, hud, arms, toast, aimAt: a => { aim = a; path = trace(a); }, count: () => ({ parts: parts.length, rings: rings.length, pops: pops.length, drops: DA.filter(v => v > 0).length }),
   geo: () => ({ cell, unit, ox, oy, vw, vh, W, ROWS, FLOOR }) };

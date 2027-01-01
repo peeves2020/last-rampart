@@ -34,6 +34,7 @@ Don't change these unless the owner asks.
 - Balls fly straight, with no time limit; only walls and bricks turn them, and they always come home.
 - The lowest shot must reach every spot in the bottom row from any launcher position.
 - A powder keg destroys all its neighbours when it breaks, whatever their numbers.
+- Stars come from points, not from the number of throws. The blocks broken in one round give 10, 20, 30 and so on, and the next round starts at 10 again. A round is a throw plus the power-ups used just before it, so those build the same chain. Clearing the level is one star; `E.goals` sets the other two.
 - Earthquake does not set off lasers. Extra balls and the long guide last one throw. The long guide costs 25% of that throw's balls.
 - Levels are endless, and the robot must have beaten each one without the tray.
 - No ads, no purchases.
